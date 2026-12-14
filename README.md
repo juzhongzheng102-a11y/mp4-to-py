@@ -17,6 +17,96 @@
 
 ---
 
+## 🎬 效果展示（奶蛙舞蹈系列）
+
+以下示例均可在下方直接在线播放对比，也可前往 [`examples/`](examples/) 目录下载原视频（`.mp4`）或直接运行对应的零依赖 `*_hd_ascii.py` 脚本体验终端真彩效果：
+
+### 1. 《新宝岛》｜猛龙舞团（`160×80 · 60 FPS`）
+
+<table>
+<tr>
+  <th width="50%">原视频（<a href="examples/%E3%80%8A%E6%96%B0%E5%AE%9D%E5%B2%9B%E3%80%8B%EF%BD%9C%E7%8C%9B%E9%BE%99%E8%88%9E%E5%9B%A2.mp4">下载原文件</a>）</th>
+  <th width="50%">Python 终端真彩版（<a href="examples/%E3%80%8A%E6%96%B0%E5%AE%9D%E5%B2%9B%E3%80%8B%EF%BD%9C%E7%8C%9B%E9%BE%99%E8%88%9E%E5%9B%A2_hd_ascii.py">查看 .py 脚本</a>）</th>
+</tr>
+<tr>
+<td>
+
+https://github.com/user-attachments/assets/3f4e50e8-2f4c-42be-97b0-efa11e4afb58
+
+</td>
+<td>
+
+https://github.com/user-attachments/assets/20be6fb9-93e0-478d-8e2c-934535dcd031
+
+</td>
+</tr>
+</table>
+
+### 2. 四小奶鹅（`120×80 · 60 FPS`）
+
+<table>
+<tr>
+  <th width="50%">原视频（<a href="examples/%E5%9B%9B%E5%B0%8F%E5%A5%B6%E9%B9%85.mp4">下载原文件</a>）</th>
+  <th width="50%">Python 终端真彩版（<a href="examples/%E5%9B%9B%E5%B0%8F%E5%A5%B6%E9%B9%85_hd_ascii.py">查看 .py 脚本</a>）</th>
+</tr>
+<tr>
+<td>
+
+https://github.com/user-attachments/assets/3e73a9db-4a74-4ea9-a0e2-1b9c8aa780e9
+
+</td>
+<td>
+
+https://github.com/user-attachments/assets/aafa2de4-a936-4ad0-97de-f1adb96e596b
+
+</td>
+</tr>
+</table>
+
+### 3. 奶娃太极拳：左右野马分鬃（`240×69 · 30 FPS`）
+
+<table>
+<tr>
+  <th width="50%">原视频（<a href="examples/%E5%A5%B6%E5%A8%83%E5%A4%AA%E6%9E%81%E6%8B%B3%EF%BC%9A%E5%B7%A6%E5%8F%B3%E9%87%8E%E9%A9%AC%E5%88%86%E9%AC%83.mp4">下载原文件</a>）</th>
+  <th width="50%">Python 终端真彩版（<a href="examples/%E5%A5%B6%E5%A8%83%E5%A4%AA%E6%9E%81%E6%8B%B3%EF%BC%9A%E5%B7%A6%E5%8F%B3%E9%87%8E%E9%A9%AC%E5%88%86%E9%AC%83_hd_ascii.py">查看 .py 脚本</a>）</th>
+</tr>
+<tr>
+<td>
+
+https://github.com/user-attachments/assets/46a6a4c3-9775-4b3c-bcb2-2bc740fdff08
+
+</td>
+<td>
+
+https://github.com/user-attachments/assets/07dc9221-c7e1-4858-9c59-4c798f829ba4
+
+</td>
+</tr>
+</table>
+
+### 4. 奶蛙 战斗！（`160×80 · 30 FPS`）
+
+<table>
+<tr>
+  <th width="50%">原视频（<a href="examples/%E5%A5%B6%E8%9B%99%20%E6%88%98%E6%96%97%EF%BC%81.mp4">下载原文件</a>）</th>
+  <th width="50%">Python 终端真彩版（<a href="examples/%E5%A5%B6%E8%9B%99%20%E6%88%98%E6%96%97%EF%BC%81_hd_ascii.py">查看 .py 脚本</a>）</th>
+</tr>
+<tr>
+<td>
+
+https://github.com/user-attachments/assets/e1e878fe-a26d-4b2e-b324-0935669c3dc8
+
+</td>
+<td>
+
+https://github.com/user-attachments/assets/f4155bc9-666e-4fb0-9460-fb90ad1f000d
+
+</td>
+</tr>
+</table>
+
+---
+
 ## 🛠️ 准备工作（仅转码端需要）
 
 确保已安装 **Python 3.8+**，在终端（Windows 推荐使用 **Windows Terminal** 或新版 **PowerShell**）安装依赖：
