@@ -11,8 +11,8 @@ import base64
 import importlib.util
 import lzma
 import os
-import py_compile
 import shutil
+import sys
 import tempfile
 import time
 import cv2
@@ -48,9 +48,10 @@ GRID_H = __GRID_H__
 N_FRAMES = __N_FRAMES__
 NATIVE_FPS = __NATIVE_FPS__
 RAMP = __RAMP__
+PAL_RAW = __PAL__
 BG_BLACK = "\x1b[48;2;0;0;0m"
-LUT5 = tuple(min(255, int(round(i * 255.0 / 31.0))) for i in range(32))
-FG_CACHE = {}
+PAL_FG = ("",) + tuple(f"\x1b[38;2;{r};{g};{b}m" for r, g, b, _ in PAL_RAW)
+PAL_CH = (" ",) + tuple(RAMP[ci] for _, _, _, ci in PAL_RAW)
 
 
 def enable_windows_ansi():
@@ -65,24 +66,19 @@ def enable_windows_ansi():
             pass
 
 
-def decode_planes():
+def decode_frames():
     raw = lzma.decompress(base64.b85decode(DATA_B85.replace("\n", "")))
     fsize = GRID_W * GRID_H
-    psize = N_FRAMES * fsize
-
-    def unpack(offset):
-        frames, prev_i = [], 0
-        for f in range(N_FRAMES):
-            chunk = raw[offset + f * fsize : offset + (f + 1) * fsize]
-            if f == 0:
-                prev_i = int.from_bytes(chunk, "little")
-                frames.append(chunk)
-            else:
-                prev_i ^= int.from_bytes(chunk, "little")
-                frames.append(prev_i.to_bytes(fsize, "little"))
-        return frames
-
-    return unpack(0), unpack(psize), unpack(psize * 2), unpack(psize * 3)
+    frames, prev_i = [], 0
+    for f in range(N_FRAMES):
+        chunk = raw[f * fsize : (f + 1) * fsize]
+        if f == 0:
+            prev_i = int.from_bytes(chunk, "little")
+            frames.append(chunk)
+        else:
+            prev_i ^= int.from_bytes(chunk, "little")
+            frames.append(prev_i.to_bytes(fsize, "little"))
+    return frames
 
 
 def build_mapping(term_w, term_h, allow_resize=True, user_scale=1.0):
@@ -97,33 +93,27 @@ def build_mapping(term_w, term_h, allow_resize=True, user_scale=1.0):
     return avail_w, avail_h, ow, oh, max(0, (avail_w - ow) // 2), max(0, (avail_h - oh) // 2), x_map, y_map
 
 
-def render_frame(ch_f, r_f, g_f, b_f, layout):
+def render_frame(frame, layout):
     avail_w, avail_h, out_w, out_h, pad_x, pad_y, x_map, y_map = layout
-    ramp, lut, gw, fg_cache = RAMP, LUT5, GRID_W, FG_CACHE
+    pal_fg, pal_ch, gw = PAL_FG, PAL_CH, GRID_W
     lpad, rpad, blank = " " * pad_x, " " * max(0, avail_w - pad_x - out_w), " " * avail_w
     out = ["\x1b[H", BG_BLACK]
     for _ in range(pad_y):
         out.extend((blank, "\n"))
     for row_i, sy in enumerate(y_map):
-        row_off, last_rgb = sy * gw, -1
+        row_off, last_fg = sy * gw, ""
         if pad_x:
             out.append(lpad)
         for sx in x_map:
-            idx = row_off + sx
-            ci = ch_f[idx]
-            if ci == 0:
+            idx = frame[row_off + sx]
+            if idx == 0:
                 out.append(" ")
             else:
-                r5, g5, b5 = r_f[idx], g_f[idx], b_f[idx]
-                key = (r5 << 10) | (g5 << 5) | b5
-                if key != last_rgb:
-                    esc = fg_cache.get(key)
-                    if esc is None:
-                        esc = f"\x1b[38;2;{lut[r5]};{lut[g5]};{lut[b5]}m"
-                        fg_cache[key] = esc
-                    out.append(esc)
-                    last_rgb = key
-                out.append(ramp[ci])
+                fg = pal_fg[idx]
+                if fg != last_fg:
+                    out.append(fg)
+                    last_fg = fg
+                out.append(pal_ch[idx])
         if rpad:
             out.append(rpad)
         if pad_y + row_i < avail_h - 1:
@@ -146,7 +136,7 @@ def main():
     args = p.parse_args()
 
     enable_windows_ansi()
-    ch_p, r_p, g_p, b_p = decode_planes()
+    frames = decode_frames()
     eff_fps = max(1.0, args.fps * max(0.1, args.speed))
     duration = N_FRAMES / eff_fps
     allow_resize = not args.no_resize
@@ -163,7 +153,7 @@ def main():
             elapsed = time.perf_counter() - start
             if args.once and elapsed >= duration:
                 if last_f != N_FRAMES - 1:
-                    sys.stdout.write(render_frame(ch_p[-1], r_p[-1], g_p[-1], b_p[-1], layout))
+                    sys.stdout.write(render_frame(frames[-1], layout))
                     sys.stdout.flush()
                 time.sleep(0.15)
                 break
@@ -175,7 +165,7 @@ def main():
                 sys.stdout.write(BG_BLACK + "\x1b[2J")
                 last_f = -1
             if cur_f != last_f:
-                sys.stdout.write(render_frame(ch_p[cur_f], r_p[cur_f], g_p[cur_f], b_p[cur_f], layout))
+                sys.stdout.write(render_frame(frames[cur_f], layout))
                 sys.stdout.flush()
                 last_f = cur_f
             sleep_s = (start + (int(elapsed * eff_fps) + 1) / eff_fps) - time.perf_counter()
@@ -338,23 +328,16 @@ def sharpen_frame(bgr: np.ndarray, amount: float = 0.65) -> np.ndarray:
     return cv2.addWeighted(bgr, 1.0 + amount, blur, -amount, 0)
 
 
-def frame_to_planes(
+def frame_to_features(
     bgr_grid: np.ndarray,
     bg_mask: np.ndarray,
-    ramp: str,
     bayer_tiled: np.ndarray,
     clahe,
     dither_amp: float,
     gamma: float,
-):
-    rgb = cv2.cvtColor(bgr_grid, cv2.COLOR_BGR2RGB)
-    r = rgb[:, :, 0].astype(np.float32)
-    g = rgb[:, :, 1].astype(np.float32)
-    b = rgb[:, :, 2].astype(np.float32)
-
-    r5 = np.clip(np.round(r * 31.0 / 255.0), 0, 31).astype(np.uint8)
-    g5 = np.clip(np.round(g * 31.0 / 255.0), 0, 31).astype(np.uint8)
-    b5 = np.clip(np.round(b * 31.0 / 255.0), 0, 31).astype(np.uint8)
+) -> np.ndarray:
+    rgb = cv2.cvtColor(bgr_grid, cv2.COLOR_BGR2RGB).astype(np.float32)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
 
     lum_raw = np.clip(0.299 * r + 0.587 * g + 0.114 * b, 0, 255).astype(np.uint8)
     lum_eq = clahe.apply(lum_raw).astype(np.float32) / 255.0
@@ -367,15 +350,80 @@ def frame_to_planes(
         if p98 - p2 > 0.08:
             lum_mix = np.clip((lum_mix - p2) / (p98 - p2), 0.0, 1.0)
 
-    lum_dither = np.clip(lum_mix + bayer_tiled * dither_amp, 0.0, 1.0)
-    max_ci = len(ramp) - 1
-    ci = np.clip(np.round(lum_dither * (max_ci - 1)) + 1, 1, max_ci).astype(np.uint8)
+    lum_dither = np.clip(lum_mix + bayer_tiled * dither_amp, 0.0, 1.0) * 255.0
+    feat = np.empty((bgr_grid.shape[0], bgr_grid.shape[1], 4), dtype=np.float32)
+    feat[:, :, :3] = rgb
+    feat[:, :, 3] = lum_dither
+    return feat
 
-    ci[bg_mask] = 0
-    r5[bg_mask] = 0
-    g5[bg_mask] = 0
-    b5[bg_mask] = 0
-    return ci, r5, g5, b5
+
+def build_codebook(feats: list[np.ndarray], bg_masks: list[np.ndarray], ramp: str, n_colors: int):
+    step = max(1, len(feats) // 60)
+    samples = [f[~m] for f, m in zip(feats[::step], bg_masks[::step]) if np.any(~m)]
+    if not samples:
+        centers = np.array([[255.0, 255.0, 255.0, 255.0]], dtype=np.float32)
+    else:
+        pts = np.concatenate(samples, axis=0)
+        if len(pts) > 50000:
+            rng = np.random.default_rng(42)
+            pts = pts[rng.choice(len(pts), 50000, replace=False)]
+        k = max(1, min(int(n_colors), 255, len(pts)))
+        criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 0.5)
+        _, _, centers = cv2.kmeans(pts, k, None, criteria, 1, cv2.KMEANS_PP_CENTERS)
+        order = np.argsort(centers[:, 3])
+        centers = centers[order].astype(np.float32)
+
+    max_ci = len(ramp) - 1
+    pal = []
+    for c in centers:
+        r = int(np.clip(round(float(c[0])), 0, 255))
+        g = int(np.clip(round(float(c[1])), 0, 255))
+        b = int(np.clip(round(float(c[2])), 0, 255))
+        ci = int(np.clip(round(float(c[3]) / 255.0 * (max_ci - 1)) + 1, 1, max_ci))
+        pal.append((r, g, b, ci))
+    return centers, pal
+
+
+def quantize_frames(
+    feats: list[np.ndarray],
+    bg_masks: list[np.ndarray],
+    centers: np.ndarray,
+    temporal_thresh: float,
+) -> np.ndarray:
+    n_frames = len(feats)
+    gh, gw = feats[0].shape[:2]
+    out = np.zeros((n_frames, gh, gw), dtype=np.uint8)
+    c_norm2 = np.sum(centers * centers, axis=1)
+    ct = centers.T
+    thresh2 = (temporal_thresh * temporal_thresh * 4.0) if temporal_thresh > 0 else -1.0
+
+    prev_idx = None
+    prev_feat = None
+    prev_fg = None
+    for i, (feat, bg_mask) in enumerate(zip(feats, bg_masks)):
+        fg = ~bg_mask
+        cur = np.zeros((gh, gw), dtype=np.uint8)
+        if np.any(fg):
+            if prev_idx is not None and thresh2 > 0:
+                diff2 = np.sum((feat - prev_feat) ** 2, axis=2)
+                keep = fg & prev_fg & (diff2 <= thresh2)
+                cur[keep] = prev_idx[keep]
+                need = fg & (~keep)
+            else:
+                need = fg
+            if np.any(need):
+                x = feat[need]
+                dists = np.sum(x * x, axis=1, keepdims=True) + c_norm2[None, :] - 2.0 * (x @ ct)
+                cur[need] = (np.argmin(dists, axis=1) + 1).astype(np.uint8)
+        out[i] = cur
+        if prev_feat is None:
+            prev_feat = feat.copy()
+        else:
+            changed = (cur != prev_idx) | (fg != prev_fg)
+            prev_feat[changed] = feat[changed]
+        prev_idx = cur
+        prev_fg = fg
+    return out
 
 
 def convert_video(video_path: str, args):
@@ -405,38 +453,34 @@ def convert_video(video_path: str, args):
     bayer_tiled = np.tile(BAYER4, (grid_h // 4 + 1, grid_w // 4 + 1))[:grid_h, :grid_w]
     clahe = cv2.createCLAHE(clipLimit=args.clahe, tileGridSize=(8, 8))
 
-    ch_list, r_list, g_list, b_list = [], [], [], []
+    feats, bg_masks = [], []
     for f in frames:
         cf = remove_tr_watermark(f, bg_mode) if args.rm_wm else f
         cropped = cf[y0:y1, x0:x1]
         sharp = sharpen_frame(cropped, amount=args.sharpen)
         grid = cv2.resize(sharp, (grid_w, grid_h), interpolation=cv2.INTER_AREA)
         bg_mask = compute_bg_mask(grid, bg_mode)
-        ci, r5, g5, b5 = frame_to_planes(
+        feat = frame_to_features(
             grid,
             bg_mask,
-            ramp,
             bayer_tiled,
             clahe,
             dither_amp=args.dither,
             gamma=args.gamma,
         )
-        ch_list.append(ci)
-        r_list.append(r5)
-        g_list.append(g5)
-        b_list.append(b5)
+        feats.append(feat)
+        bg_masks.append(bg_mask)
 
-    print("    正在进行帧间 XOR + LZMA 极限压缩...")
-    planes = []
-    for seq in (ch_list, r_list, g_list, b_list):
-        arr = np.stack(seq, axis=0).astype(np.uint8)
-        xor_arr = np.empty_like(arr)
-        xor_arr[0] = arr[0]
-        if len(arr) > 1:
-            xor_arr[1:] = np.bitwise_xor(arr[1:], arr[:-1])
-        planes.append(xor_arr.tobytes())
+    print(f"    正在构建 {args.colors} 色自适应码本 + 单平面帧间去噪 XOR + LZMA 压缩...")
+    centers, pal = build_codebook(feats, bg_masks, ramp, args.colors)
+    idx_arr = quantize_frames(feats, bg_masks, centers, args.temporal_thresh)
 
-    compressed = lzma.compress(b"".join(planes), preset=args.lzma_preset)
+    xor_arr = np.empty_like(idx_arr)
+    xor_arr[0] = idx_arr[0]
+    if len(idx_arr) > 1:
+        xor_arr[1:] = np.bitwise_xor(idx_arr[1:], idx_arr[:-1])
+
+    compressed = lzma.compress(xor_arr.tobytes(), preset=args.lzma_preset)
     b85 = base64.b85encode(compressed).decode("ascii")
     data_b85 = "\n".join(b85[i : i + 100] for i in range(0, len(b85), 100))
 
@@ -444,34 +488,41 @@ def convert_video(video_path: str, args):
         PLAYER_TEMPLATE
         .replace("__GRID_W__", str(grid_w))
         .replace("__GRID_H__", str(grid_h))
-        .replace("__N_FRAMES__", str(len(ch_list)))
+        .replace("__N_FRAMES__", str(len(idx_arr)))
         .replace("__NATIVE_FPS__", f"{fps:.3f}")
         .replace("__RAMP__", repr(ramp))
+        .replace("__PAL__", repr(tuple(pal)))
         .replace("__DATA_B85__", data_b85)
     )
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(code)
 
-    py_compile.compile(out_path, doraise=True)
-    spec = importlib.util.spec_from_file_location("qa_hd_mod", out_path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    compile(code, out_path, "exec")
+    old_dont_write = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location("qa_hd_mod", out_path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = old_dont_write
 
     t0 = time.perf_counter()
-    ch_p, r_p, g_p, b_p = mod.decode_planes()
+    dec_frames = mod.decode_frames()
     dec_s = time.perf_counter() - t0
 
     layout = mod.build_mapping(grid_w + 2, grid_h + 2, True, 1.0)
     t1 = time.perf_counter()
     sample_n = min(mod.N_FRAMES, 120)
     for idx in range(sample_n):
-        mod.render_frame(ch_p[idx], r_p[idx], g_p[idx], b_p[idx], layout)
+        mod.render_frame(dec_frames[idx], layout)
     avg_ms = (time.perf_counter() - t1) * 1000.0 / max(1, sample_n)
 
-    used_chars = len(set(np.unique(np.stack(ch_list[:: max(1, len(ch_list) // 20)])).tolist()) - {0})
+    used_idx = set(np.unique(idx_arr[:: max(1, len(idx_arr) // 20)]).tolist()) - {0}
+    used_chars = len({pal[i - 1][3] for i in used_idx})
     size_kb = os.path.getsize(out_path) / 1024.0
     print(f"[QA PASS] {out_path}")
-    print(f"          体积: {size_kb:.1f} KB | 实际使用字母种类: {used_chars}/{len(ramp)-1} 种")
+    print(f"          体积: {size_kb:.1f} KB | 码本: {len(pal)} 色 | 实际使用字母种类: {used_chars}/{len(ramp)-1} 种")
     print(f"          decode: {dec_s:.3f}s | render 均耗: {avg_ms:.2f}ms")
 
 
@@ -512,8 +563,8 @@ def main():
     p.add_argument("--dir", default=None, help="手动指定要批量扫描的文件夹（默认脚本所在文件夹）")
     p.add_argument("-o", "--output", default=None, help="单文件转换时的输出 .py 路径")
     p.add_argument("--out-dir", default=None, help="批量输出目录（默认输出到视频同文件夹）")
-    p.add_argument("--height", type=int, default=80, help="目标行数，越高越清晰（默认 80，推荐 75~95）")
-    p.add_argument("--max-width", type=int, default=240, help="最大列数上限（默认 240）")
+    p.add_argument("--height", type=int, default=64, help="目标行数，越高越清晰（默认 64，高清可设 75~95）")
+    p.add_argument("--max-width", type=int, default=200, help="最大列数上限（默认 200）")
     p.add_argument("--width", type=int, default=0, help="配合 --force-size 强制指定列数")
     p.add_argument("--force-size", action="store_true", help="强制拉伸至 --width x --height")
     p.add_argument("--bg", choices=["auto", "none", "black", "white"], default="auto", help="背景抠图模式（默认 auto）")
@@ -522,9 +573,11 @@ def main():
     p.add_argument("--no-trim", action="store_true", help="禁用黑底大片留白自动裁切")
     p.add_argument("--sharpen", type=float, default=0.65, help="缩放前锐化强度（默认 0.65）")
     p.add_argument("--clahe", type=float, default=2.8, help="局部对比度增强，越大字母层次越丰富（默认 2.8）")
-    p.add_argument("--dither", type=float, default=0.06, help="静态纹理抖动幅度（默认 0.06）")
+    p.add_argument("--dither", type=float, default=0.04, help="静态纹理抖动幅度（默认 0.04）")
     p.add_argument("--gamma", type=float, default=0.92, help="亮度 Gamma（默认 0.92）")
-    p.add_argument("--max-fps", type=float, default=0.0, help="限制最大帧率（0 表示保持原帧率）")
+    p.add_argument("--max-fps", type=float, default=24.0, help="限制最大帧率（默认 24，填 0 保持原帧率）")
+    p.add_argument("--colors", type=int, default=128, help="自适应码本色数 16~255（默认 128）")
+    p.add_argument("--temporal-thresh", type=float, default=14.0, help="帧间微小抖动抑制阈值（默认 14，填 0 关闭）")
     p.add_argument("--lzma-preset", type=int, default=6, help="LZMA 压缩等级 1~9（默认 6）")
     args = p.parse_args()
 

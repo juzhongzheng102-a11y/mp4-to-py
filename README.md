@@ -1,28 +1,41 @@
-# MP4 to Py — 视频转真彩纯字母终端动画
+<div align="center">
 
-把任意短视频（`.mp4` / `.mov` / `.mkv` / `.avi` / `.webm`）一键转换为**单个独立、零第三方依赖**的 Python 终端真彩字符动画文件（`*_hd_ascii.py`）。
+# 🎬 MP4 to Py
+
+**把任意短视频一键转换为单个独立、零依赖的 24-bit 真彩纯字母终端动画（`*_hd_ascii.py`）**
+
+[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#%EF%B8%8F-准备工作)
+[![Zero Dependency Player](https://img.shields.io/badge/成品播放-零第三方依赖-2EA043?style=flat-square)](#-核心亮点)
+[![24-bit TrueColor](https://img.shields.io/badge/色彩-24--bit%20TrueColor-8957E5?style=flat-square)](#-核心亮点)
+[![Single-Plane LZMA](https://img.shields.io/badge/压缩-单平面码本%20%2B%20LZMA-F78166?style=flat-square)](#-核心亮点)
+
+[效果展示](#-效果展示) · [快速开始](#-快速开始) · [参数怎么加](#%EF%B8%8F-参数怎么加) · [完整参数表](#-完整参数表) · [常见问题](#-常见问题)
+
+</div>
+
+---
 
 > [!TIP]
-> 仅制作转码的电脑需要安装 `opencv-python` 和 `numpy`；生成的成品 `*_hd_ascii.py` 只依赖 Python 标准库，发给任何人即可直接运行播放。
+> **转码端**需要安装 `opencv-python` 和 `numpy`；生成的成品 **`*_hd_ascii.py` 仅使用 Python 标准库**，发给任何装有 Python 的电脑即可直接运行播放。
+
+## ✨ 核心亮点
+
+| 特性 | 说明 |
+| :--- | :--- |
+| 📦 **单文件零依赖** | 成品仅用标准库（`lzma`、`base64`、`ctypes` 等），复制一个 `.py` 就能到处播 |
+| 🎨 **纯字母真彩渲染** | 仅用 52 级纯英文字母（可选纯大写/纯小写）+ 纯黑底 + 24-bit TrueColor，无杂乱标点 |
+| 🗜️ **极致单平面压缩** | 4D 自适应码本（默认 128 色，1 字节/格）+ 帧间去噪 + XOR + LZMA，体积仅为旧版 ~1/10 |
+| ✂️ **智能抠图与增强** | 自动识别实景 / 黑底 / 白底并裁除黑边，支持去水印（`--rm-wm`）、锐化、CLAHE 与 Gamma |
+| 🖥️ **自适应流畅播放** | 随终端窗口实时缩放，支持倍速 / 缩放 / 单次播放，`Ctrl+C` 退出自动恢复终端状态 |
+| ✅ **无痕自动质检** | 转码后自动在内存中完成语法校验与解码/渲染耗时测试，不产生冗余 `__pycache__` |
 
 ---
 
-## ✨ 核心特点
+## 🎬 效果展示
 
-- **成品零依赖**：输出脚本仅使用 Python 标准库（`argparse`、`base64`、`ctypes`、`lzma`、`os`、`shutil`、`sys`、`time`），开箱即播。
-- **纯字母 24-bit 真彩**：仅使用纯英文字母按视觉密度分级（默认大小写 52 级，可选纯大写/纯小写 26 级），搭配纯黑背景与 24-bit TrueColor ANSI 颜色渲染。
-- **智能抠图与画质增强**：自动识别实景、纯黑或纯白背景并裁除大片黑边；支持右上角浅色水印去除（`--rm-wm`），内置锐化、CLAHE 局部对比度增强、Gamma 调节与 4×4 Bayer 抖动。
-- **高压缩与自动质检**：采用帧间 XOR + LZMA + Base85 打包内嵌数据；转码完成后自动执行 `py_compile` 编译检查与解码/渲染耗时测试（输出 `[QA PASS]`）。
-- **自适应窗口播放**：播放时实时适配终端窗口缩放，支持倍速、单次播放与比例缩放；按 `Ctrl+C` 退出后自动恢复终端状态。
+> 以下示例均可在下方直接播放对比，也可前往 [`examples/`](examples/) 获取原视频与对应 `*_hd_ascii.py` 成品脚本。
 
----
-
-## 🎬 效果展示（奶蛙舞蹈系列）
-
-以下示例均可在下方直接在线播放对比，也可前往 [`examples/`](examples/) 目录下载原视频（`.mp4`）或直接运行对应的零依赖 `*_hd_ascii.py` 脚本体验终端真彩效果：
-
-### 1. 《新宝岛》｜猛龙舞团（`160×80 · 60 FPS`）
-
+### 1. 《新宝岛》｜猛龙舞团
 <table>
 <tr>
   <th width="50%">原视频（<a href="examples/%E3%80%8A%E6%96%B0%E5%AE%9D%E5%B2%9B%E3%80%8B%EF%BD%9C%E7%8C%9B%E9%BE%99%E8%88%9E%E5%9B%A2.mp4">下载原文件</a>）</th>
@@ -42,8 +55,7 @@ https://github.com/user-attachments/assets/c7b8677c-b16f-4b88-bed5-96976c741cfb
 </tr>
 </table>
 
-### 2. 四小奶鹅（`120×80 · 60 FPS`）
-
+### 2. 四小奶鹅
 <table>
 <tr>
   <th width="50%">原视频（<a href="examples/%E5%9B%9B%E5%B0%8F%E5%A5%B6%E9%B9%85.mp4">下载原文件</a>）</th>
@@ -63,8 +75,7 @@ https://github.com/user-attachments/assets/94f43131-3388-4c14-8932-dee23857104a
 </tr>
 </table>
 
-### 3. 奶娃太极拳：左右野马分鬃（`240×69 · 30 FPS`）
-
+### 3. 奶娃太极拳：左右野马分鬃
 <table>
 <tr>
   <th width="50%">原视频（<a href="examples/%E5%A5%B6%E5%A8%83%E5%A4%AA%E6%9E%81%E6%8B%B3%EF%BC%9A%E5%B7%A6%E5%8F%B3%E9%87%8E%E9%A9%AC%E5%88%86%E9%AC%83.mp4">下载原文件</a>）</th>
@@ -84,8 +95,7 @@ https://github.com/user-attachments/assets/0e58b672-42b0-4559-b1f3-ac444dc97bff
 </tr>
 </table>
 
-### 4. 奶蛙 战斗！（`160×80 · 30 FPS`）
-
+### 4. 奶蛙 战斗！
 <table>
 <tr>
   <th width="50%">原视频（<a href="examples/%E5%A5%B6%E8%9B%99%20%E6%88%98%E6%96%97%EF%BC%81.mp4">下载原文件</a>）</th>
@@ -107,98 +117,152 @@ https://github.com/user-attachments/assets/d3b3d7e7-498e-45b9-9a36-bd0af0570cd5
 
 ---
 
-## 🛠️ 准备工作（仅转码端需要）
+## 🛠️ 准备工作
 
-确保已安装 **Python 3.8+**，在终端（Windows 推荐使用 **Windows Terminal** 或新版 **PowerShell**）安装依赖：
+> 仅制作转码的电脑需要安装一次；Windows 推荐使用 **Windows Terminal** 或新版 **PowerShell**。
 
-```bash
-python -m pip install opencv-python numpy -i https://pypi.tuna.tsinghua.edu.cn/simple
+- **方式 A（推荐 · 双击安装）**：直接双击目录内的 `一键安装依赖.bat`，自动检测 Python、安装 `opencv-python` 与 `numpy` 并完成导入验证。
+- **方式 B（终端一行命令安装并验证）**：
+
+```powershell
+# PowerShell
+python --version; python -m pip install -U opencv-python numpy -i https://pypi.tuna.tsinghua.edu.cn/simple; python -c "import cv2, numpy; print('OK:', cv2.__version__, numpy.__version__)"
 ```
 
-> [!NOTE]
-> Windows 若提示 `Defaulting to user installation because normal site-packages is not writeable`，属于正常用户目录安装提示，等待显示 `Successfully installed` 即可。
+```bash
+# CMD / macOS / Linux
+python --version && python -m pip install -U opencv-python numpy -i https://pypi.tuna.tsinghua.edu.cn/simple && python -c "import cv2, numpy; print('OK:', cv2.__version__, numpy.__version__)"
+```
+
+<details>
+<summary>Windows 出现黄色提示 <code>Defaulting to user installation...</code> 怎么办？</summary>
+
+这是正常的当前用户目录安装提示，不是报错，等待显示 `Successfully installed` 即可。
+
+</details>
 
 ---
 
 ## 🚀 快速开始
 
-### 第 1 步：放入视频文件
-将 `一键mp4转py.py` 与待转换的视频放在同一文件夹中（支持单个或多个视频）。
+### 1. 放好文件
+把 `一键mp4转py.py` 和要转换的视频（支持 `.mp4` / `.mov` / `.mkv` / `.avi` / `.webm`）放在同一个文件夹，或稍后用 `--dir` 指定视频目录。
 
-### 第 2 步：一键转码
-在终端运行脚本（不指定路径时，默认只扫描脚本所在文件夹内的视频）：
-
+### 2. 一键转码
 ```bash
-python 一键mp4转py.py
+python "一键mp4转py.py"
 ```
+> **小技巧**：终端输入 `python `（带空格）后，把 `一键mp4转py.py` 直接拖进窗口按回车即可。  
+> 看到 `[QA PASS]` 后，同目录会生成对应的 `视频名_hd_ascii.py`。
 
-- 小技巧：在终端输入 `python `（带空格）后，将 `一键mp4转py.py` 直接拖入终端窗口按回车即可。
-- 如视频右上角有浅色水印（如 B 站水印），加上 `--rm-wm`：
-
+### 3. 播放动画
 ```bash
-python 一键mp4转py.py --rm-wm
-```
-
-看到 `[QA PASS]` 后，同目录会生成对应的 `视频名_hd_ascii.py`。
-
-### 第 3 步：播放动画
-
-```bash
-python 视频名_hd_ascii.py
+python "视频名_hd_ascii.py"
 ```
 
 > [!IMPORTANT]
-> **高清观影建议**：开始播放后最大化终端窗口，然后按住 `Ctrl` + 鼠标滚轮向下滚动（或连续按 `Ctrl` + `-`）缩小终端字号。字号越小，字符网格越密集，画面越清晰。
+> **高清观影必做**：播放后最大化终端窗口，按住 `Ctrl` + 鼠标滚轮向下（或连按 `Ctrl` + `-`）缩小字号——字号越小，字符网格越密，画面清晰度瞬间拉满。
 
 ---
 
-## ⚙️ 参数说明
+## ⚙️ 参数怎么加
 
-### 1. 转码参数（`一键mp4转py.py`）
+在终端中把参数直接接在脚本路径后面，用**空格**隔开；路径含空格或中文时用英文双引号 `"..."` 包裹：
 
-| 参数 | 默认值 | 说明 | 示例 |
-| --- | --- | --- | --- |
-| `inputs` | 自动扫描同目录 | 指定单个或多个视频路径 | `python 一键mp4转py.py "测试.mp4"` |
-| `--dir` | 脚本所在目录 | 手动指定批量扫描目录 | `python 一键mp4转py.py --dir ./videos` |
-| `-o` / `--output` | 自动命名 | 单文件转码时指定输出 `.py` 路径 | `python 一键mp4转py.py a.mp4 -o out.py` |
-| `--out-dir` | 视频所在目录 | 指定批量输出目录 | `python 一键mp4转py.py --out-dir ./out` |
-| `--rm-wm` | 关闭 | 自动去除右上角浅色水印 | `python 一键mp4转py.py --rm-wm` |
-| `--height` | `80` | 字符网格目标行数（推荐 `75~95`） | `python 一键mp4转py.py --height 90` |
-| `--max-width` | `240` | 最大列数上限 | `python 一键mp4转py.py --max-width 200` |
-| `--charset` | `letters` | 字符集：`letters`（52 字母）/ `upper` / `lower` | `python 一键mp4转py.py --charset upper` |
-| `--bg` | `auto` | 背景抠图模式：`auto` / `none` / `black` / `white` | `python 一键mp4转py.py --bg black` |
-| `--max-fps` | `0`（原帧率） | 限制最大帧率以减小输出体积 | `python 一键mp4转py.py --max-fps 24` |
-| `--lzma-preset` | `6` | LZMA 压缩等级（`1~9`） | `python 一键mp4转py.py --lzma-preset 9` |
+```bash
+python "脚本路径" [视频或目录] [参数1 值1] [参数2 值2] ...
+```
+
+### 常用档位（直接复制改路径）
+
+```bash
+# 1. 默认均衡（推荐 · 批量转换指定文件夹）
+python "一键mp4转py.py" --dir "奶蛙舞蹈系列"
+
+# 2. 极致小体积（适合长视频 / 微信直接发送）
+python "一键mp4转py.py" "测试.mp4" --height 48 --colors 64 --max-fps 20 --temporal-thresh 18
+
+# 3. 高清高帧率（大屏近看 / 细节更细腻）
+python "一键mp4转py.py" "测试.mp4" --height 80 --colors 255 --max-fps 30 --temporal-thresh 8
+
+# 4. 去右上角水印 + 自定义输出文件名
+python "一键mp4转py.py" "测试.mp4" --rm-wm -o "自定义动画.py"
+```
+
+---
+
+## 📖 完整参数表
+
+### 转码参数（`一键mp4转py.py`）
+
+| 参数 | 默认值 | 说明 |
+| :--- | :---: | :--- |
+| `inputs` | 同目录全部视频 | 指定单个或多个视频路径 |
+| `--dir <目录>` | 脚本所在目录 | 批量扫描并转换指定文件夹内所有视频 |
+| `-o` / `--output <文件>` | 自动命名 | 单文件转码时自定义输出 `.py` 路径 |
+| `--out-dir <目录>` | 视频所在目录 | 批量转码时统一指定输出目录 |
+| `--height <N>` | `64` | 网格目标行数，越大越清晰、体积越大（推荐 `48~90`） |
+| `--max-width <N>` | `200` | 网格最大列数上限 |
+| `--colors <N>` | `128` | 自适应码本色数（`16~255`），越高色彩越细腻 |
+| `--max-fps <FPS>` | `24` | 帧率上限（填 `0` 保持原视频帧率） |
+| `--temporal-thresh <N>` | `14` | 帧间微小抖动抑制阈值，越大体积越小（填 `0` 关闭） |
+| `--rm-wm` | 关闭 | 自动去除右上角浅色水印（如 B 站水印） |
+| `--charset` | `letters` | 纯字母集：`letters`（52 字母）/ `upper` / `lower` |
+| `--bg` | `auto` | 背景抠图模式：`auto` / `none` / `black` / `white` |
+| `--lzma-preset <1-9>` | `6` | LZMA 压缩等级，越高压缩略慢但体积略小 |
 
 <details>
-<summary>更多微调参数（画质 / 裁切 / 强制尺寸）</summary>
+<summary>展开高级微调参数（画质 / 裁切 / 强制尺寸）</summary>
 
-- `--width <N>` + `--force-size`：强制拉伸至指定列数与行数
-- `--no-trim`：禁用黑底大片留白自动裁切
-- `--sharpen <float>`：缩放前锐化强度（默认 `0.65`）
-- `--clahe <float>`：局部对比度增强强度（默认 `2.8`）
-- `--dither <float>`：Bayer 抖动幅度（默认 `0.06`）
-- `--gamma <float>`：亮度 Gamma（默认 `0.92`）
+| 参数 | 默认值 | 说明 |
+| :--- | :---: | :--- |
+| `--width <N>` + `--force-size` | 关闭 | 强制拉伸至指定列数与行数 |
+| `--no-trim` | 关闭 | 禁用黑底大片留白自动裁切 |
+| `--sharpen <float>` | `0.65` | 缩放前锐化强度 |
+| `--clahe <float>` | `2.8` | 局部对比度增强强度 |
+| `--dither <float>` | `0.04` | 4×4 Bayer 抖动幅度 |
+| `--gamma <float>` | `0.92` | 亮度 Gamma 校正 |
 
 </details>
 
-### 2. 播放参数（`*_hd_ascii.py`）
+### 播放参数（`*_hd_ascii.py`）
 
 | 参数 | 默认值 | 说明 | 示例 |
-| --- | --- | --- | --- |
-| `--once` | 循环播放 | 仅播放一遍后自动退出 | `python 动画_hd_ascii.py --once` |
-| `--fps` | 视频原采样帧率 | 覆盖默认播放帧率 | `python 动画_hd_ascii.py --fps 30` |
-| `--speed` | `1.0` | 调整播放倍速 | `python 动画_hd_ascii.py --speed 1.5` |
-| `--scale` | `1.0` | 调整画面占终端窗口的缩放比例 | `python 动画_hd_ascii.py --scale 0.8` |
-| `--no-resize` | 自适应缩放 | 禁用随终端窗口尺寸自动缩放 | `python 动画_hd_ascii.py --no-resize` |
+| :--- | :---: | :--- | :--- |
+| `--once` | 循环播放 | 只播放一遍后自动退出 | `python 动画_hd_ascii.py --once` |
+| `--speed <倍率>` | `1.0` | 调整播放倍速（如 `1.5` 加速 / `0.5` 慢放） | `python 动画_hd_ascii.py --speed 1.5` |
+| `--scale <比例>` | `1.0` | 调整画面占终端窗口的缩放比例 | `python 动画_hd_ascii.py --scale 0.8` |
+| `--fps <FPS>` | 采样帧率 | 覆盖默认播放帧率 | `python 动画_hd_ascii.py --fps 30` |
+| `--no-resize` | 自适应 | 禁用随终端窗口尺寸自动缩放 | `python 动画_hd_ascii.py --no-resize` |
 
 ---
 
 ## ❓ 常见问题
 
-1. **提示 `ModuleNotFoundError: No module named 'cv2'`**  
-   说明当前 Python 环境未安装转码依赖，按「准备工作」执行 `pip install opencv-python numpy` 即可。
-2. **播放时颜色异常或出现乱码**  
-   旧版 Windows CMD 对 24-bit 真彩支持较差，建议使用 Windows Terminal 或新版 PowerShell 运行。
-3. **发给别人播放需要装 OpenCV 吗？**  
-   不需要。只有转码阶段需要 `opencv-python` 与 `numpy`，生成的 `*_hd_ascii.py` 仅使用 Python 标准库。
+<details>
+<summary><strong>1. 提示 <code>ModuleNotFoundError: No module named 'cv2'</code></strong></summary>
+
+当前 Python 环境尚未安装转码依赖，按上方「准备工作」运行 `python -m pip install opencv-python numpy` 即可。
+
+</details>
+
+<details>
+<summary><strong>2. 播放时颜色异常或出现乱码</strong></summary>
+
+旧版 Windows CMD 对 24-bit TrueColor 支持较差，请改用 **Windows Terminal** 或新版 **PowerShell** 运行。
+
+</details>
+
+<details>
+<summary><strong>3. 发给别人播放需要装 OpenCV 吗？</strong></summary>
+
+不需要。仅转码阶段依赖 `opencv-python` 和 `numpy`，成品 `*_hd_ascii.py` 只用 Python 标准库，任何装有 Python 的电脑都能直接播。
+
+</details>
+
+<details>
+<summary><strong>4. 想把生成的 <code>.py</code> 体积压得更小怎么办？</strong></summary>
+
+体积主要由 **`--height`（分辨率）× `--max-fps`（帧率）× `--colors`（色数）** 决定。长视频或高动态画面可适当调低 `--height 48`、`--colors 64`、`--max-fps 20`，或提高 `--temporal-thresh 18`。
+
+</details>
